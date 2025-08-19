@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ECO102 Macroeconomic CBT</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            position: relative;
+            /* REMOVED overflow: hidden */
+        }
+        .watermark {
+            position: absolute; /* Changed from fixed to absolute */
+            opacity: 0.15;
+            font-size: 80px;
+            font-weight: bold;
+            transform: rotate(-20deg);
+            z-index: -1;
+            pointer-events: none;
+        }
+        #watermark1 { color: red; top: 30%; left: 10%; }
+        #watermark2 { color: blue; top: 60%; left: 50%; }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            position: relative; /* Added for proper stacking context */
+            z-index: 1; /* Ensure content stays above watermarks */
+        }
+        h1 { text-align: center; color: #2c3e50; margin-bottom: 20px; }
+        .timer-container { text-align: center; margin-bottom: 20px; font-size: 24px; font-weight: bold; color: #e74c3c; }
+        .question { margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid #eee; }
+        .question-text { font-weight: bold; margin-bottom: 10px; }
+        .options { margin-left: 20px; }
+        .option { margin-bottom: 8px; }
+        input[type="radio"] { margin-right: 10px; }
+        button {
+            display: block;
+            width: 200px;
+            margin: 30px auto;
+            padding: 12px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover { background-color: #2980b9; }
+        #results-page { display: none; }
+        .score { text-align: center; font-size: 24px; margin-bottom: 30px; color: #2c3e50; }
+        .score-value { font-size: 48px; color: #e74c3c; font-weight: bold; }
+        .corrections { margin-top: 30px; }
+        .correction { margin-bottom: 20px; padding: 15px; background-color: #f9f9f9; border-radius: 5px; border-left: 4px solid #3498db; }
+        .correct { border-left-color: #2ecc71; }
+        .incorrect { border-left-color: #e74c3c; }
+        .explanation { margin-top: 10px; font-style: italic; color: #7f8c8d; }
+        .new-quiz-btn { background-color: #2ecc71; }
+        .new-quiz-btn:hover { background-color: #27ae60; }
+    </style>
+</head>
+<body>
+    <!-- Watermarks -->
+    <div class="watermark" id="watermark1">Emperor'sMedia</div>
+    <div class="watermark" id="watermark2">Inner Circle</div>
+
+    <div class="container" id="quiz-page">
+        <h1>ECO102 Macroeconomic CBT - Exam Page</h1>
+        <div class="timer-container">
+            Time Remaining: <span id="timer">30:00</span>
+        </div>
+        <form id="quiz-form"></form>
+        <button id="submit-btn" type="button">Submit Answers</button>
+    </div>
+
+    <div class="container" id="results-page">
+        <h1>Your Results</h1>
+        <div class="score">
+            Your Score: <span class="score-value" id="score">0</span>/<span id="total">70</span>
+        </div>
+        <div class="corrections" id="corrections"></div>
+        <button class="new-quiz-btn" id="new-quiz-btn" type="button">Start New Quiz</button>
+    </div>
+
+    <script>
+        // === Question Bank ===
+        const questions = [
+            { question: "What does macroeconomics examine?", options: ["Individual consumer behavior", "The economy as a whole focusing on aggregate variables", "Specific company financial statements", "Local market trends"], answer: 1, explanation: "Macroeconomics examines the economy as a whole focusing on aggregate variables like national output measured by GDP." },
+            { question: "What is GDP?", options: ["Gross Domestic Product - the monetary value of all goods produced within a country", "General Domestic Production - the number of goods produced in a country", "Government Development Program - a measure of public sector efficiency", "Global Development Potential - an index of economic growth prospects"], answer: 0, explanation: "GDP is Gross Domestic Product - the monetary value of all final goods and services produced within a country in a given period." },
+            { question: "What are the components of GDP in the expenditure approach?", options: ["Consumption, Investment, Government spending, Net exports", "Wages, Rent, Interest, Profit", "Imports, Exports, Taxes, Subsidies", "Savings, Investment, Consumption, Government debt"], answer: 0, explanation: "GDP = C (Consumption) + I (Investment) + G (Government spending) + (X - M) (Net exports)." },
+            { question: "What drives economic growth according to the Solow growth model?", options: ["Only capital accumulation", "Savings, population growth, and technology", "Government spending alone", "Consumer confidence"], answer: 1, explanation: "The Solow growth model shows that long-run growth depends on savings, population growth, and technological progress." },
+            { question: "What is inflation?", options: ["A sustained increase in the general price level", "A decrease in the money supply", "An increase in unemployment", "A decline in GDP"], answer: 0, explanation: "Inflation is a sustained increase in the general price level of goods and services in an economy over a period of time." },
+            { question: "How is inflation typically measured?", options: ["GDP deflator", "Consumer Price Index (CPI)", "Both GDP deflator and CPI", "Stock market index"], answer: 2, explanation: "Inflation is typically measured by both the Consumer Price Index (CPI) and the GDP deflator." },
+            { question: "What is unemployment?", options: ["People who don't want to work", "People who are willing and able to work but can't find jobs", "Only people who have never worked", "People who are retired"], answer: 1, explanation: "Unemployment refers to people who are willing and able to work at the prevailing wage but are unable to find jobs." },
+            { question: "What is frictional unemployment?", options: ["Unemployment caused by economic downturns", "Temporary unemployment when people are between jobs", "Unemployment due to changes in economy structure", "Unemployment due to seasonal factors"], answer: 1, explanation: "Frictional unemployment is temporary unemployment that occurs when people are between jobs or searching for new jobs." },
+            { question: "What is structural unemployment?", options: ["Unemployment caused by economic recessions", "Unemployment due to seasonal factors", "Unemployment caused by changes in the economy's structure", "Unemployment by choice"], answer: 2, explanation: "Structural unemployment is caused by changes in the economy's structure that make certain skills obsolete." },
+            { question: "What is cyclical unemployment?", options: ["Unemployment caused by economic downturns", "Unemployment due to seasonal factors", "Unemployment caused by technology changes", "Unemployment by choice"], answer: 0, explanation: "Cyclical unemployment is caused by economic downturns or recessions when aggregate demand falls." },
+            { question: "What is the natural rate of unemployment?", options: ["Zero unemployment", "The unemployment level at full employment", "Only cyclical unemployment", "Unemployment during economic booms"], answer: 1, explanation: "The natural rate of unemployment is the unemployment level that exists when the economy is at full employment, consisting of frictional and structural unemployment." },
+            { question: "What does aggregate demand represent?", options: ["Total supply in an economy", "Total demand for all goods and services in an economy", "Government demand only", "Foreign demand for domestic goods"], answer: 1, explanation: "Aggregate demand is the total demand for all goods and services in an economy at a given time and price level." },
+            { question: "What is fiscal policy?", options: ["Control of money supply by central banks", "Government activities that influence aggregate demand", "Corporate investment decisions", "International trade agreements"], answer: 1, explanation: "Fiscal policy refers to government activities (spending and taxation) that influence aggregate demand." },
+            { question: "What is expansionary fiscal policy?", options: ["Decreased government spending or increased taxes", "Increased government spending or decreased taxes", "No change in government spending or taxes", "Only monetary policy actions"], answer: 1, explanation: "Expansionary fiscal policy involves increased government spending or decreased taxes to stimulate aggregate demand." },
+            { question: "What is contractionary fiscal policy?", options: ["Increased government spending or decreased taxes", "Decreased government spending or increased taxes", "No change in government spending or taxes", "Only monetary policy actions"], answer: 1, explanation: "Contractionary fiscal policy involves decreased government spending or increased taxes to reduce aggregate demand." },
+            { question: "What is monetary policy?", options: ["Government spending and taxation decisions", "Control of money supply by central banks", "Corporate financial strategies", "Household budgeting"], answer: 1, explanation: "Monetary policy is the control of money supply and interest rates by central banks to influence economic activity." },
+            { question: "What is expansionary monetary policy?", options: ["Increasing interest rates and selling bonds", "Decreasing interest rates and buying bonds", "No change in monetary conditions", "Only fiscal policy actions"], answer: 1, explanation: "Expansionary monetary policy involves lowering interest rates and buying bonds to increase money supply." },
+            { question: "What is contractionary monetary policy?", options: ["Decreasing interest rates and buying bonds", "Increasing interest rates and selling bonds", "No change in monetary conditions", "Only fiscal policy actions"], answer: 1, explanation: "Contractionary monetary policy involves raising interest rates and selling bonds to decrease money supply." },
+            { question: "What is the difference between nominal GDP and real GDP?", options: ["Nominal GDP is at current prices, real GDP is at constant prices", "Nominal GDP is at constant prices, real GDP is at current prices", "They are the same thing", "Nominal GDP includes imports, real GDP doesn't"], answer: 0, explanation: "Nominal GDP is measured at current prices, while real GDP is measured at constant prices (adjusted for inflation)." },
+            { question: "What is potential GDP?", options: ["The actual output of an economy", "The maximum output an economy can produce without inflationary pressure", "GDP during a recession", "GDP including underground economy"], answer: 1, explanation: "Potential GDP measures the maximum sustainable output an economy can produce without creating inflationary pressures." },
+            { question: "How is GNP different from GDP?", options: ["GNP includes net income from abroad, GDP doesn't", "GDP includes net income from abroad, GNP doesn't", "They are identical measures", "GNP only measures government output"], answer: 0, explanation: "GNP (Gross National Product) includes net income from abroad, while GDP (Gross Domestic Product) measures output within a country's borders regardless of ownership." },
+            { question: "What is NNP?", options: ["Gross National Product", "Net National Product (GNP minus depreciation)", "Nominal National Product", "National output at current prices"], answer: 1, explanation: "NNP (Net National Product) is GNP minus depreciation (capital consumption allowance)." },
+            { question: "What is national income?", options: ["Only wages and salaries", "The total income earned by factors of production in an economy", "Government revenue only", "Corporate profits only"], answer: 1, explanation: "National income is the total income earned by factors of production (land, labor, capital, entrepreneurship) in an economy." },
+            { question: "What is per capita income?", options: ["Total national income", "Average income per person (national income divided by population)", "Income of the richest 10%", "Government income per citizen"], answer: 1, explanation: "Per capita income is the average income per person, calculated by dividing national income by population." },
+            { question: "What is disposable income?", options: ["Income before taxes", "Income left after taxes for spending and saving", "Only income spent on consumption", "Income from investments only"], answer: 1, explanation: "Disposable income is the amount of money households have available for spending and saving after income taxes have been deducted." },
+            { question: "What factors determine a country's national income?", options: ["Only natural resources", "Availability of resources, technology, industrial development, population, economic and political situation", "Only political situation", "Only population size"], answer: 1, explanation: "A country's national income is determined by multiple factors including availability of natural resources, level of technology, industrial development, population characteristics, economic situation, and political stability." },
+            { question: "What are the methods of computing national income?", options: ["Only product method", "Product method, income method, and expenditure method", "Only expenditure method", "Only income method"], answer: 1, explanation: "National income can be computed using three approaches: product method (value added), income method (factor payments), and expenditure method (spending on final goods)." },
+            { question: "What is the value added method?", options: ["Counting all sales in an economy", "Measuring value of output minus value of inputs at each production stage", "Only counting final goods", "Only counting government output"], answer: 1, explanation: "The value added method measures the value of output minus the value of intermediate inputs at each stage of production to avoid double counting." },
+            { question: "What is the income method of calculating national income?", options: ["Adding up all wages, rent, interest, and profits", "Counting only corporate profits", "Measuring only government income", "Counting all money printed by the central bank"], answer: 0, explanation: "The income method calculates national income by adding up all factor payments: wages (labor), rent (land), interest (capital), and profits (entrepreneurship)." },
+            { question: "What is Say's Law of Markets?", options: ["Demand creates its own supply", "Supply creates its own demand", "Markets always fail", "Government should control all production"], answer: 1, explanation: "Say's Law states that 'supply creates its own demand' - the production of goods generates sufficient income to purchase all that is produced." },
+            { question: "What did Keynes criticize about Say's Law?", options: ["That it always holds true", "That it ignores the possibility of insufficient aggregate demand", "That it overemphasizes government intervention", "That it focuses too much on international trade"], answer: 1, explanation: "Keynes criticized Say's Law for ignoring the possibility of insufficient aggregate demand, especially during economic downturns like the Great Depression." },
+            { question: "What is Keynesian theory primarily concerned with?", options: ["Only long-run economic growth", "The determination of income and employment in the short run", "Only microeconomic behavior", "Only international trade"], answer: 1, explanation: "Keynesian theory focuses on the determination of income and employment levels in the short run, particularly during economic instability." },
+            { question: "According to Keynes, what determines the level of employment?", options: ["Only wage rates", "Effective demand (consumption + investment expenditures)", "Only government policies", "Only technological progress"], answer: 1, explanation: "Keynes argued that employment depends on effective demand, which is determined by consumption and investment expenditures." },
+            { question: "What is effective demand in Keynesian theory?", options: ["Potential demand in the economy", "The point where aggregate demand equals aggregate supply", "Only consumer demand", "Only investment demand"], answer: 1, explanation: "Effective demand is the point where aggregate demand equals aggregate supply, determining the equilibrium level of output and employment." },
+            { question: "What is the simple Keynesian model for a closed economy without government?", options: ["Y = C + I + G", "Y = C + I", "Y = C + S", "Y = C + T"], answer: 1, explanation: "In a simple closed economy without government, national income (Y) equals consumption (C) plus investment (I): Y = C + I." },
+            { question: "What is the consumption function in Keynesian theory?", options: ["C = a + bY", "C = a - bY", "C = bY - a", "C = Y - S"], answer: 0, explanation: "The consumption function is typically expressed as C = a + bY, where 'a' is autonomous consumption and 'b' is the marginal propensity to consume." },
+            { question: "What is autonomous consumption?", options: ["Consumption that depends on income", "Consumption that occurs even when income is zero", "Only luxury consumption", "Only government consumption"], answer: 1, explanation: "Autonomous consumption is the level of consumption that occurs even when income is zero, representing basic needs that must be met." },
+            { question: "What is the marginal propensity to consume (MPC)?", options: ["Total consumption divided by total income", "The fraction of additional income that is spent on consumption", "The fraction of additional income that is saved", "Total savings divided by total income"], answer: 1, explanation: "MPC is the fraction of additional income that is spent on consumption (ΔC/ΔY)." },
+            { question: "What is the average propensity to consume (APC)?", options: ["Total consumption divided by total income (C/Y)", "The change in consumption divided by change in income", "Total savings divided by total income", "The change in savings divided by change in income"], answer: 0, explanation: "APC is total consumption divided by total income (C/Y), showing what proportion of income is spent on consumption." },
+            { question: "What is the relationship between MPC and MPS?", options: ["MPC + MPS = 1", "MPC - MPS = 1", "MPC × MPS = 1", "MPC ÷ MPS = 1"], answer: 0, explanation: "MPC (marginal propensity to consume) plus MPS (marginal propensity to save) equals 1, since any additional income is either consumed or saved." },
+            { question: "What is the Keynesian multiplier?", options: ["1 / (1 - MPC)", "1 / MPC", "1 / MPS", "Both 1 / (1 - MPC) and 1 / MPS"], answer: 3, explanation: "The Keynesian multiplier can be expressed as either 1/(1-MPC) or 1/MPS, showing how an initial change in spending leads to a larger change in national income." },
+            { question: "If MPC is 0.8, what is the multiplier?", options: ["0.8", "1.25", "5", "0.2"], answer: 2, explanation: "Multiplier = 1/(1-MPC) = 1/(1-0.8) = 1/0.2 = 5" },
+            { question: "What is the paradox of thrift?", options: ["Saving is always good for the economy", "Increased saving can lead to reduced aggregate demand and lower national income", "Only governments should save", "Individuals should never save"], answer: 1, explanation: "The paradox of thrift suggests that while saving may be good for individuals, if everyone saves more, aggregate demand may fall, leading to reduced national income." },
+            { question: "What are Keynesian policy recommendations during a recession?", options: ["Government should increase spending to boost aggregate demand", "Government should decrease spending to balance the budget", "Only monetary policy should be used", "No government intervention is needed"], answer: 0, explanation: "Keynesians recommend increased government spending during recessions to boost aggregate demand and stimulate economic activity." },
+            { question: "What is the circular flow of income in a two-sector economy?", options: ["Flow between households and firms only", "Flow including government and foreign sectors", "Only financial flows", "Only goods flows"], answer: 0, explanation: "In a simple two-sector economy, the circular flow shows income moving between households (providing factors of production) and firms (producing goods and services)." },
+            { question: "What is added in a three-sector economy model?", options: ["Government sector", "Foreign sector", "Financial sector", "Underground economy"], answer: 0, explanation: "A three-sector economy adds the government sector to the basic household-firm model, introducing taxes and government spending." },
+            { question: "What is added in a four-sector economy model?", options: ["Government sector", "Foreign sector (international trade)", "Financial sector", "Underground economy"], answer: 1, explanation: "A four-sector economy adds the foreign sector (exports and imports) to the household-firm-government model." },
+            { question: "What is the equation for national income in a four-sector economy?", options: ["Y = C + I", "Y = C + I + G", "Y = C + I + G + (X - M)", "Y = C + S + T"], answer: 2, explanation: "In a four-sector economy, national income Y = C (consumption) + I (investment) + G (government spending) + (X - M) (net exports)." },
+            { question: "What is voluntary unemployment?", options: ["People unwilling to work at prevailing wage rates", "People unable to find jobs despite searching", "Unemployment due to economic downturns", "Unemployment due to seasonal factors"], answer: 0, explanation: "Voluntary unemployment occurs when individuals choose not to work at the prevailing wage rates due to various personal reasons." },
+            { question: "What is involuntary unemployment?", options: ["People unwilling to work at any wage rate", "People willing to work at prevailing wages but unable to find jobs", "Only seasonal unemployment", "Only structural unemployment"], answer: 1, explanation: "Involuntary unemployment occurs when people are willing and able to work at the prevailing wage rate but cannot find employment." },
+            { question: "What is technological unemployment?", options: ["Unemployment caused by economic recessions", "Unemployment due to technological changes replacing workers", "Unemployment by choice", "Short-term unemployment between jobs"], answer: 1, explanation: "Technological unemployment occurs when technological changes make certain jobs or skills obsolete, typically found in advanced economies." },
+            { question: "What is seasonal unemployment?", options: ["Year-round unemployment", "Unemployment due to regular seasonal patterns", "Unemployment caused by economic crises", "Unemployment due to technology changes"], answer: 1, explanation: "Seasonal unemployment occurs due to regular, predictable changes in labor demand during different seasons (e.g., tourism, agriculture)." },
+            { question: "What is a discouraged worker?", options: ["Someone who doesn't want to work", "Someone who wants to work but has stopped looking due to frustration", "Someone working part-time but wanting full-time work", "Someone between jobs"], answer: 1, explanation: "A discouraged worker is someone who wants to work and is available but has stopped actively seeking employment because they believe no jobs are available." },
+            { question: "What is an inflationary gap?", options: ["When aggregate demand exceeds potential output at full employment", "When aggregate demand is below potential output", "When unemployment is too high", "When prices are falling"], answer: 0, explanation: "An inflationary gap occurs when aggregate demand exceeds the economy's potential output at full employment, creating upward pressure on prices." },
+            { question: "What is a deflationary gap?", options: ["When aggregate demand exceeds potential output", "When aggregate demand is below potential output at full employment", "When inflation is too high", "When the economy is at full employment"], answer: 1, explanation: "A deflationary gap occurs when aggregate demand is insufficient to purchase the potential output at full employment, leading to unemployment." },
+            { question: "What is the difference between stock and flow variables?", options: ["Stocks are measured at a point in time, flows over a period", "Flows are measured at a point in time, stocks over a period", "They are the same thing", "Stocks only apply to inventories"], answer: 0, explanation: "Stock variables are measured at a specific point in time (e.g., wealth), while flow variables are measured over a period of time (e.g., income)." },
+            { question: "What is capital formation?", options: ["Current consumption", "Production surplus over consumption used for further production", "Government budget deficits", "Household savings only"], answer: 1, explanation: "Capital formation refers to the production surplus over consumption that can be used for further production (investment in capital goods)." },
+            { question: "What are consumer goods?", options: ["Goods used to produce other goods", "Goods that directly satisfy human wants", "Only durable goods", "Only imported goods"], answer: 1, explanation: "Consumer goods are products that directly satisfy human wants and needs, as opposed to capital goods which are used to produce other goods." },
+            { question: "What are capital goods?", options: ["Goods used to produce other goods", "Goods that directly satisfy human wants", "Only financial assets", "Only government-owned goods"], answer: 0, explanation: "Capital goods are goods used in production to produce other goods and services, rather than being consumed directly." },
+            { question: "What is a subsidy?", options: ["A tax on production", "Government payment to producers to compensate costs", "A form of corporate tax", "A type of import duty"], answer: 1, explanation: "A subsidy is a government payment to producers to compensate for costs, often to keep prices low for consumers or support certain industries." },
+            { question: "What is the fallacy of composition?", options: ["Assuming what's true for a part must be true for the whole", "A logical argument with no flaws", "A type of economic model", "A government policy tool"], answer: 0, explanation: "The fallacy of composition occurs when one assumes that what is true for a part must be true for the whole, which often doesn't hold in macroeconomics." },
+            { question: "What is the difference between real income and nominal income?", options: ["Nominal is money income, real is purchasing power", "Real is money income, nominal is purchasing power", "They are the same thing", "Nominal includes taxes, real doesn't"], answer: 0, explanation: "Nominal income is money income measured in current dollars, while real income reflects purchasing power after adjusting for inflation." },
+            { question: "What is the quantity theory of money equation?", options: ["MV = PY", "C = a + bY", "Y = C + I + G + (X - M)", "MPC + MPS = 1"], answer: 0, explanation: "The quantity theory of money is represented by MV = PY, where M is money supply, V is velocity, P is price level, and Y is real output." },
+            { question: "What is the money market primarily concerned with?", options: ["Long-term financing", "Short-term borrowing and lending", "Only stock trading", "Only government bonds"], answer: 1, explanation: "The money market deals with short-term borrowing and lending, typically instruments with maturities of less than one year." },
+            { question: "What is the capital market primarily concerned with?", options: ["Short-term borrowing and lending", "Long-term financing (over one year)", "Only currency trading", "Only government monetary policy"], answer: 1, explanation: "The capital market deals with long-term financing through instruments like stocks and bonds with maturities typically over one year." },
+            { question: "What is the primary market?", options: ["Where new securities are issued for the first time", "Where existing securities are traded", "Only the stock market", "Only the bond market"], answer: 0, explanation: "The primary market is where new securities are issued and sold for the first time, with funds going directly to the issuer." },
+            { question: "What is the secondary market?", options: ["Where new securities are issued", "Where existing securities are traded among investors", "Only the over-the-counter market", "Only the futures market"], answer: 1, explanation: "The secondary market is where previously issued securities are traded among investors, providing liquidity but no new funds to issuers." },
+            { question: "What are the main types of unemployment?", options: ["Only frictional and structural", "Frictional, structural, cyclical, seasonal, voluntary", "Only cyclical", "Only technological"], answer: 1, explanation: "The main types of unemployment are frictional, structural, cyclical, seasonal, and voluntary, each with different causes." }
+        ];
+
+        // === State ===
+        let shuffledQuestions = [];
+        let timeLeft = 30 * 60; // seconds
+        let timerInterval = null;
+
+        // === Utils ===
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function formatTime(totalSeconds) {
+            const m = Math.floor(totalSeconds / 60);
+            const s = totalSeconds % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        // === Render & Timer ===
+        function renderQuestions() {
+            // Shuffle ONCE and store
+            shuffledQuestions = shuffleArray([...questions]);
+
+            // Fill denominator dynamically
+            document.getElementById('total').textContent = shuffledQuestions.length;
+
+            const quizForm = document.getElementById('quiz-form');
+            quizForm.innerHTML = '';
+
+            shuffledQuestions.forEach((q, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'question';
+
+                const qHtmlTop = `<div class="question-text">${index + 1}. ${q.question}</div><div class="options">`;
+                const optionsHtml = q.options.map((option, optIndex) => (
+                    `<div class="option">
+                        <input type="radio" name="q${index}" value="${optIndex}" id="q${index}o${optIndex}">
+                        <label for="q${index}o${optIndex}">${option}</label>
+                    </div>`
+                )).join('');
+                const qHtmlBottom = `</div>`;
+
+                questionDiv.innerHTML = qHtmlTop + optionsHtml + qHtmlBottom;
+                quizForm.appendChild(questionDiv);
+            });
+
+            // Reset pages
+            document.getElementById('quiz-page').style.display = 'block';
+            document.getElementById('results-page').style.display = 'none';
+
+            // Reset timer
+            resetTimer();
+            startTimer();
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 30 * 60; // 30 minutes
+            document.getElementById('timer').textContent = formatTime(timeLeft);
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                document.getElementById('timer').textContent = formatTime(timeLeft);
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    submitQuiz();
+                } else {
+                    timeLeft--;
+                }
+            }, 1000);
+        }
+
+        // === Submission ===
+        function submitQuiz() {
+            clearInterval(timerInterval);
+
+            let score = 0;
+            const corrections = [];
+
+            // IMPORTANT: Do NOT reshuffle here. Check against the same shuffledQuestions.
+            shuffledQuestions.forEach((q, index) => {
+                const selected = document.querySelector(`input[name="q${index}"]:checked`);
+                const pickedIndex = selected ? parseInt(selected.value, 10) : null;
+                const isCorrect = pickedIndex === q.answer;
+
+                if (isCorrect) score++;
+
+                corrections.push({
+                    question: q.question,
+                    selected: selected ? q.options[pickedIndex] : "Not answered",
+                    correct: q.options[q.answer],
+                    explanation: q.explanation,
+                    isCorrect
+                });
+            });
+
+            // Show results page
+            document.getElementById('quiz-page').style.display = 'none';
+            document.getElementById('results-page').style.display = 'block';
+            document.getElementById('score').textContent = score;
+
+            // Render corrections
+            const correctionsContainer = document.getElementById('corrections');
+            correctionsContainer.innerHTML = '';
+            corrections.forEach(c => {
+                const corDiv = document.createElement('div');
+                corDiv.className = 'correction ' + (c.isCorrect ? 'correct' : 'incorrect');
+                corDiv.innerHTML = `
+                    <p><strong>Question:</strong> ${c.question}</p>
+                    <p><strong>Your Answer:</strong> ${c.selected}</p>
+                    <p><strong>Correct Answer:</strong> ${c.correct}</p>
+                    <div class="explanation">${c.explanation}</div>
+                `;
+                correctionsContainer.appendChild(corDiv);
+            });
+        }
+
+        // === Events ===
+        document.getElementById('submit-btn').addEventListener('click', submitQuiz);
+        document.getElementById('new-quiz-btn').addEventListener('click', () => {
+            renderQuestions();
+        });
+
+        // === Init ===
+        window.onload = renderQuestions;
+    </script>
+</body>
+</html>
